@@ -45,13 +45,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .eq("id", s.user.id)
           .single();
 
-        if (profile && currentTenant && profile.tenant_id !== currentTenant.id) {
-          console.error("Tenant mismatch! User belongs to different tenant. Signing out.");
+        if (!currentTenant || !profile || profile.tenant_id !== currentTenant.id) {
+          console.error("Tenant mismatch or unresolvable! Signing out.");
           await supabase.auth.signOut();
           setSession(null);
           setUser(null);
           setRoles([]);
           cleanupSessionGuard();
+          setLoading(false);
           return; // Abort
         }
 
@@ -81,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         resolveTenantByHostname(hostname).then(currentTenant => {
            supabase.from("profiles").select("tenant_id").eq("id", s.user.id).single()
              .then(({ data: profile }) => {
-                if (profile && currentTenant && profile.tenant_id !== currentTenant.id) {
+                if (!currentTenant || !profile || profile.tenant_id !== currentTenant.id) {
                    supabase.auth.signOut().then(() => { setLoading(false); });
                    return;
                 }

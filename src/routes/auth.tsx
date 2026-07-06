@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenant } from "@/hooks/useTenant";
+import { resolveTenantByHostname } from "@/lib/tenant";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,18 +43,23 @@ function AuthPage() {
       return; 
     }
 
-    // Verify tenant isolation before allowing them in
-    if (authData.user && tenant) {
+    // Always resolve tenant fresh from hostname — never rely on context which may still be loading
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    const currentTenant = await resolveTenantByHostname(hostname);
+
+    if (authData.user) {
+      // Fetch profile directly — RLS allows users to read their own profile
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", authData.user.id)
         .single();
-        
-      if (profile && profile.tenant_id !== tenant.id) {
+
+      // Block login if: no tenant configured, no profile found, or tenant mismatch
+      if (!currentTenant || !profile || profile.tenant_id !== currentTenant.id) {
         await supabase.auth.signOut();
         setBusy(false);
-        toast.error("Invalid credentials for this organization");
+        toast.error("Invalid credentials for this organization.");
         return;
       }
     }
