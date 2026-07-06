@@ -34,9 +34,31 @@ function AuthPage() {
     const parsed = signInSchema.safeParse({ email: fd.get("email"), password: fd.get("password") });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    const { data: authData, error } = await supabase.auth.signInWithPassword(parsed.data);
+    
+    if (error) { 
+      setBusy(false);
+      toast.error(error.message); 
+      return; 
+    }
+
+    // Verify tenant isolation before allowing them in
+    if (authData.user && tenant) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", authData.user.id)
+        .single();
+        
+      if (profile && profile.tenant_id !== tenant.id) {
+        await supabase.auth.signOut();
+        setBusy(false);
+        toast.error("Invalid credentials for this organization");
+        return;
+      }
+    }
+
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
     toast.success("Welcome back!");
     navigate({ to: "/app" });
   };
