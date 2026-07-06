@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { registerSession, cleanupSessionGuard } from "@/lib/session-guard";
+import { resolveTenantByHostname } from "@/lib/tenant";
 
 export type AppRole = "superadmin" | "admin" | "teacher" | "student";
 
@@ -31,27 +32,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      setUser(s?.user ?? null);
+    const handleSession = async (s: Session | null) => {
       if (s?.user) {
+        // Enforce tenant isolation on auth state change
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+        const currentTenant = await resolveTenantByHostname(hostname);
+        
+        // Fetch the user's profile to check their assigned tenant
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("tenant_id")
+          .eq("id", s.user.id)
+          .single();
+
+        if (profile && currentTenant && profile.tenant_id !== currentTenant.id) {
+          console.error("Tenant mismatch! User belongs to different tenant. Signing out.");
+          await supabase.auth.signOut();
+          setSession(null);
+          setUser(null);
+          setRoles([]);
+          cleanupSessionGuard();
+          return; // Abort
+        }
+
+        setSession(s);
+        setUser(s.user);
+        
         setTimeout(() => { 
           fetchRoles(s.user.id); 
           registerSession(s.user.id, () => supabase.auth.signOut());
         }, 0);
       } else {
+        setSession(null);
+        setUser(null);
         setRoles([]);
         cleanupSessionGuard();
       }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+      handleSession(s);
     });
 
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
       if (s?.user) {
-        fetchRoles(s.user.id).finally(() => {
-          setLoading(false);
-          registerSession(s.user.id, () => supabase.auth.signOut());
+        // Verify tenant before setting initial session
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+        resolveTenantByHostname(hostname).then(currentTenant => {
+           supabase.from("profiles").select("tenant_id").eq("id", s.user.id).single()
+             .then(({ data: profile }) => {
+                if (profile && currentTenant && profile.tenant_id !== currentTenant.id) {
+                   supabase.auth.signOut().then(() => { setLoading(false); });
+                   return;
+                }
+                setSession(s);
+                setUser(s.user);
+                fetchRoles(s.user.id).finally(() => {
+                  setLoading(false);
+                  registerSession(s.user.id, () => supabase.auth.signOut());
+                });
+             });
         });
       } else {
         setLoading(false);

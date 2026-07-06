@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type AppRole } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/app/users")({ component: UsersPage });
 
 function UsersPage() {
   const { isAdmin, hasRole } = useAuth();
+  const { tenant } = useTenant();
   const isSuperadmin = hasRole("superadmin");
   const [users, setUsers] = useState<any[]>([]);
   const [roles, setRoles] = useState<Record<string, string[]>>({});
@@ -99,6 +101,7 @@ function UsersPage() {
       email: String(fd.get("email") || "").trim(),
       password: String(fd.get("password") || ""),
       role: newRole,
+      tenant_id: tenant!.id,
       mobile_number: String(fd.get("mobile_number") || "").trim(),
       whatsapp_number: String(fd.get("whatsapp_number") || "").trim(),
       joining_date: String(fd.get("joining_date") || "").trim(),
@@ -106,9 +109,9 @@ function UsersPage() {
       state: String(fd.get("state") || "").trim(),
       education_details: String(fd.get("education_details") || "").trim(),
       designation: String(fd.get("designation") || "").trim(),
-      experience_type: String(fd.get("experience_type") || ""),
+      experience_type: String(fd.get("experience_type") || "").trim(),
       current_package: String(fd.get("current_package") || "").trim(),
-      admission_type: String(fd.get("admission_type") || ""),
+      admission_type: String(fd.get("admission_type") || "").trim(),
       eligible_for_pp: eligibleForPP,
     };
     if (payload.full_name.length < 2 || !payload.email || payload.password.length < 6) {

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,8 +20,11 @@ const signInSchema = z.object({
 
 function AuthPage() {
   const { user, loading } = useAuth();
+  const { tenant } = useTenant();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+
+  const tenantName = tenant?.name ?? 'LMS';
 
   useEffect(() => { if (!loading && user) navigate({ to: "/app" }); }, [user, loading, navigate]);
 
@@ -41,10 +45,12 @@ function AuthPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-subtle px-4 py-12">
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center justify-center gap-2 mb-8">
-          <div className="h-11 w-11 rounded-xl bg-gradient-primary flex items-center justify-center shadow-glow">
-            <GraduationCap className="h-6 w-6 text-primary-foreground" />
+          <div className="h-11 w-11 rounded-xl bg-gradient-primary flex items-center justify-center shadow-glow overflow-hidden">
+            {tenant?.logo_url
+              ? <img src={tenant.logo_url} alt={tenantName} className="h-full w-full object-cover" />
+              : <GraduationCap className="h-6 w-6 text-primary-foreground" />}
           </div>
-          <span className="font-bold text-2xl">DBS IT</span>
+          <span className="font-bold text-2xl">{tenantName}</span>
         </Link>
 
         <Card className="p-8 shadow-elegant">

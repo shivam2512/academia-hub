@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate, useLocation } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -27,12 +28,16 @@ const NAV: NavItem[] = [
 
 export function AppLayout() {
   const { user, roles, signOut, loading } = useAuth();
+  const { tenant } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   
   const { totalUnread } = useUnreadCounts();
+
+  const tenantName = tenant?.name ?? 'LMS';
+  const tenantTagline = tenant?.tagline ?? 'Learning Hub';
 
   useEffect(() => {
     if (user) {
@@ -65,12 +70,14 @@ export function AppLayout() {
     <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
       <div className="p-6 border-b border-sidebar-border">
         <Link to="/app" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-          <div className="h-9 w-9 rounded-lg bg-gradient-primary flex items-center justify-center shadow-glow">
-            <GraduationCap className="h-5 w-5 text-primary-foreground" />
+          <div className="h-9 w-9 rounded-lg bg-gradient-primary flex items-center justify-center shadow-glow overflow-hidden flex-shrink-0">
+            {tenant?.logo_url
+              ? <img src={tenant.logo_url} alt={tenantName} className="h-full w-full object-cover" />
+              : <GraduationCap className="h-5 w-5 text-primary-foreground" />}
           </div>
           <div>
-            <div className="font-bold text-lg leading-tight">DBS IT</div>
-            <div className="text-xs text-sidebar-foreground/60">Learning Hub</div>
+            <div className="font-bold text-lg leading-tight">{tenantName}</div>
+            <div className="text-xs text-sidebar-foreground/60">{tenantTagline}</div>
           </div>
         </Link>
       </div>
@@ -123,10 +130,12 @@ export function AppLayout() {
       {/* Mobile Top Bar */}
       <header className="lg:hidden h-16 border-b bg-card flex items-center justify-between px-4 sticky top-0 z-50">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-            <GraduationCap className="h-4 w-4 text-primary-foreground" />
+          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center overflow-hidden">
+            {tenant?.logo_url
+              ? <img src={tenant.logo_url} alt={tenantName} className="h-full w-full object-cover" />
+              : <GraduationCap className="h-4 w-4 text-primary-foreground" />}
           </div>
-          <span className="font-bold">DBS IT</span>
+          <span className="font-bold">{tenantName}</span>
         </div>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>

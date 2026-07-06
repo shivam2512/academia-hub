@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Code2, Rocket, Briefcase, Calendar, CheckCircle, ChevronRight, Laptop, Award, Video, BookOpen, MessageSquare, Users, Shield } from "lucide-react";
+import { Code2, Rocket, Briefcase, Calendar, CheckCircle, ChevronRight, Laptop, Award, Video, BookOpen, MessageSquare, Users, Shield, GraduationCap } from "lucide-react";
+import { useTenant } from "@/hooks/useTenant";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -13,6 +14,10 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
+  const { tenant } = useTenant();
+  const tenantName = tenant?.name ?? 'DBS IT';
+  const tenantTagline = tenant?.tagline ?? 'Switch to IT in 3 Months';
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-50 selection:bg-primary/30">
       {/* Dev Banner */}
@@ -27,10 +32,14 @@ function Landing() {
       <header className="border-b border-white/10 bg-slate-950/50 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-6 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_0_20px_rgba(59,130,246,0.5)] group-hover:shadow-[0_0_30px_rgba(79,70,229,0.6)] transition-all duration-300">
-              <Code2 className="h-6 w-6 text-white" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_0_20px_rgba(59,130,246,0.5)] group-hover:shadow-[0_0_30px_rgba(79,70,229,0.6)] transition-all duration-300 overflow-hidden">
+              {tenant?.logo_url ? (
+                <img src={tenant.logo_url} alt={tenantName} className="h-full w-full object-cover" />
+              ) : (
+                <Code2 className="h-6 w-6 text-white" />
+              )}
             </div>
-            <span className="font-bold text-2xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">DBS IT</span>
+            <span className="font-bold text-2xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">{tenantName}</span>
           </Link>
           <div className="flex items-center gap-4">
             <Link to="/auth"><Button variant="ghost" className="text-slate-300 hover:text-white hover:bg-white/10">Sign in</Button></Link>
@@ -120,7 +129,7 @@ function Landing() {
       <section className="relative container mx-auto px-6 py-24 z-10 border-t border-white/10">
         <div className="text-center max-w-3xl mx-auto mb-20">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-sm font-medium text-indigo-300 mb-6 backdrop-blur-sm">
-            Powered by DBS IT
+            Powered by {tenantName}
           </div>
           <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6">A world-class learning platform</h2>
           <p className="text-slate-400 text-lg md:text-xl">Your transition to IT is supported by our state-of-the-art Learning Management System, designed for a seamless educational experience.</p>
@@ -165,10 +174,16 @@ function Landing() {
       <footer className="border-t border-white/10 py-10 text-center text-sm text-slate-500 bg-slate-950">
         <div className="container mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-2">
-            <Code2 className="h-5 w-5 text-slate-400" />
-            <span className="font-semibold text-slate-300 text-base">DBS IT</span>
+            {tenant?.logo_url ? (
+               <div className="h-5 w-5 rounded overflow-hidden">
+                 <img src={tenant.logo_url} alt={tenantName} className="h-full w-full object-cover" />
+               </div>
+            ) : (
+               <Code2 className="h-5 w-5 text-slate-400" />
+            )}
+            <span className="font-semibold text-slate-300 text-base">{tenantName}</span>
           </div>
-          <p>© {new Date().getFullYear()} DBS IT. Empowering careers.</p>
+          <p>© {new Date().getFullYear()} {tenantName}. Empowering careers.</p>
         </div>
       </footer>
     </div>

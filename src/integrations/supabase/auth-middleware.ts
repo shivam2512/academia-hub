@@ -3,6 +3,7 @@ import { createMiddleware } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './types'
+import { resolveTenantByHostname } from '@/lib/tenant'
 
 
 
@@ -69,11 +70,41 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Response('Unauthorized: No user ID found in token', { status: 401 });
     }
 
+    // Verify tenant
+    let hostname = 'localhost';
+    try {
+      hostname = new URL(request.url).hostname;
+    } catch (e) {
+      // fallback
+    }
+    const currentTenant = await resolveTenantByHostname(hostname);
+    
+    // We can use the service role client (via admin auth) to fetch the user's profile
+    // to check the tenant, or we could just check it via the user's JWT metadata if we
+    // stored it there. Since we store it in profiles:
+    if (currentTenant) {
+      const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (SUPABASE_SERVICE_ROLE_KEY) {
+        const adminClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        const { data: profile } = await adminClient
+          .from("profiles")
+          .select("tenant_id")
+          .eq("id", data.claims.sub)
+          .single();
+        if (profile && profile.tenant_id !== currentTenant.id) {
+          throw new Response('Unauthorized: Tenant mismatch', { status: 401 });
+        }
+      }
+    }
+
     return next({
       context: {
         supabase,
         userId: data.claims.sub,
         claims: data.claims,
+        tenantId: currentTenant?.id,
       },
     })
   }

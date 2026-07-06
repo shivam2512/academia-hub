@@ -8,6 +8,7 @@ const createUserSchema = z.object({
   password: z.string().min(6).max(100),
   full_name: z.string().trim().min(2).max(100),
   role: z.enum(["superadmin", "admin", "teacher", "student"]),
+  tenant_id: z.string().uuid(),
   mobile_number: z.string().optional(),
   whatsapp_number: z.string().optional(),
   joining_date: z.string().optional(),
@@ -37,11 +38,15 @@ export const createUser = createServerFn({ method: "POST" })
     if (!isSuper) throw new Error("Only superadmins can create users");
 
     // Create the auth user (email auto-confirmed)
+    // Pass tenant_id into user_metadata so the trigger picks it up
     const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
       password: data.password,
       email_confirm: true,
-      user_metadata: { full_name: data.full_name },
+      user_metadata: { 
+        full_name: data.full_name,
+        tenant_id: data.tenant_id
+      },
     });
     if (createErr || !created.user) throw new Error(createErr?.message ?? "Failed to create user");
 
@@ -58,6 +63,7 @@ export const createUser = createServerFn({ method: "POST" })
         id: newUserId, 
         email: data.email, 
         full_name: data.full_name,
+        tenant_id: data.tenant_id,
         mobile_number: data.mobile_number,
         whatsapp_number: data.whatsapp_number,
         joining_date: data.joining_date,
@@ -78,7 +84,7 @@ export const createUser = createServerFn({ method: "POST" })
       await supabaseAdmin.from("user_roles").delete().eq("user_id", newUserId);
       const { error: rErr } = await supabaseAdmin
         .from("user_roles")
-        .insert({ user_id: newUserId, role: data.role });
+        .insert({ user_id: newUserId, role: data.role, tenant_id: data.tenant_id });
       if (rErr) throw new Error(rErr.message);
     }
 
@@ -171,9 +177,12 @@ export const updateUser = createServerFn({ method: "POST" })
       .eq("user_id", data.id);
     if (deleteRoleErr) throw new Error(deleteRoleErr.message);
 
+    // We need the user's tenant_id to insert into user_roles to respect schema NOT NULL
+    const { data: profile } = await supabaseAdmin.from("profiles").select("tenant_id").eq("id", data.id).single();
+
     const { error: insertRoleErr } = await supabaseAdmin
       .from("user_roles")
-      .insert({ user_id: data.id, role: data.role });
+      .insert({ user_id: data.id, role: data.role, tenant_id: profile?.tenant_id });
     if (insertRoleErr) throw new Error(insertRoleErr.message);
 
     return { success: true };

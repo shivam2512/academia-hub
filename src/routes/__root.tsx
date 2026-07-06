@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AuthProvider } from "@/hooks/useAuth";
+import { TenantProvider, useTenant } from "@/hooks/useTenant";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Link } from "@tanstack/react-router";
@@ -58,11 +59,30 @@ function RootComponent() {
   }, []);
 
   return (
-    <AuthProvider>
-      <TooltipProvider>
-        <Outlet />
-        <Toaster />
-      </TooltipProvider>
-    </AuthProvider>
+    <TenantProvider>
+      <TenantHead />
+      <AuthProvider>
+        <TooltipProvider>
+          <Outlet />
+          <Toaster />
+        </TooltipProvider>
+      </AuthProvider>
+    </TenantProvider>
   );
+}
+
+/** Injects dynamic <title> and <meta> tags based on the resolved tenant. */
+function TenantHead() {
+  const { tenant } = useTenant();
+  useEffect(() => {
+    if (!tenant) return;
+    document.title = tenant.name + (tenant.tagline ? ` — ${tenant.tagline}` : '');
+    // Update og:title
+    const og = document.querySelector('meta[property="og:title"]');
+    if (og) og.setAttribute('content', tenant.name);
+    // Update description
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc && tenant.tagline) desc.setAttribute('content', tenant.tagline);
+  }, [tenant]);
+  return null;
 }

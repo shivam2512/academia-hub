@@ -289,6 +289,98 @@ export type Database = {
         }
         Relationships: []
       }
+      student_invoices: {
+        Row: {
+          id: string
+          user_id: string
+          total_fee: number
+          paid_amount: number
+          emi_opted: boolean
+          emi_details: Json
+          status: string
+          updated_at: string
+          created_at: string
+          payment_method: string | null
+          bajaj_down_payment: number | null
+          bajaj_lan_no: string | null
+          self_payment_type: string | null
+          merchant_payment_type: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          total_fee?: number
+          paid_amount?: number
+          emi_opted?: boolean
+          emi_details?: Json
+          status?: string
+          updated_at?: string
+          created_at?: string
+          payment_method?: string | null
+          bajaj_down_payment?: number | null
+          bajaj_lan_no?: string | null
+          self_payment_type?: string | null
+          merchant_payment_type?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          total_fee?: number
+          paid_amount?: number
+          emi_opted?: boolean
+          emi_details?: Json
+          status?: string
+          updated_at?: string
+          created_at?: string
+          payment_method?: string | null
+          bajaj_down_payment?: number | null
+          bajaj_lan_no?: string | null
+          self_payment_type?: string | null
+          merchant_payment_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_invoices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          id: string
+          slug: string
+          name: string
+          tagline: string | null
+          logo_url: string | null
+          primary_color: string
+          domains: string[]
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          slug: string
+          name: string
+          tagline?: string | null
+          logo_url?: string | null
+          primary_color?: string
+          domains?: string[]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          slug?: string
+          name?: string
+          tagline?: string | null
+          logo_url?: string | null
+          primary_color?: string
+          domains?: string[]
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
