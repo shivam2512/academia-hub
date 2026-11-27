@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Video, ExternalLink, Trash2, Maximize, Folder, FolderPlus, ArrowLeft, X } from "lucide-react";
 import { toast } from "sonner";
+import { CustomVideoPlayer } from "@/components/CustomVideoPlayer";
 
 export const Route = createFileRoute("/app/batches/$batchId/videos")({ component: VideosPage });
 
@@ -47,6 +48,7 @@ function VideosPage() {
   const [openFolderDialog, setOpenFolderDialog] = useState(false);
   const [provider, setProvider] = useState<"youtube"|"vimeo"|"other">("youtube");
   const [fullscreenId, setFullscreenId] = useState<string | null>(null);
+  const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
   
   useEffect(() => {
     const handleFsChange = () => {
@@ -246,97 +248,104 @@ function VideosPage() {
               const vimeoId = getVimeoId(v.video_url);
               return (
                 <Card key={v.id} className="overflow-hidden shadow-card hover:shadow-elegant transition-all">
-                  <div 
-                    className={cn(
-                      "aspect-video bg-black relative overflow-hidden group video-wrapper transition-all duration-300",
-                      fullscreenId === v.id && "fixed inset-0 z-[9999] w-screen h-screen aspect-auto flex items-center justify-center"
-                    )}
-                    onContextMenu={(e) => e.preventDefault()}
-                    style={{ WebkitTouchCallout: 'none', userSelect: 'none' } as any}
-                  >
-                    {/* Anti-click shields to hide UI elements that reveal URL */}
-                    <div className="absolute top-0 left-0 w-full h-[15%] min-h-[60px] z-10 bg-transparent" title="Protected video" />
-                    <div className="absolute bottom-0 left-0 w-[20%] max-w-[200px] h-[15%] min-h-[80px] z-10 bg-transparent" title="Protected video" />
-                    <div className="absolute bottom-0 right-0 w-[25%] max-w-[250px] h-[15%] min-h-[80px] z-10 bg-transparent" title="Protected video" />
-                    
-                    {/* Floating Protection Badge */}
-                    <div className="absolute top-2 left-2 z-20 pointer-events-none opacity-40">
-                      <Badge variant="outline" className="bg-black/50 text-[10px] text-white border-white/20">DBS IT SECURE</Badge>
-                    </div>
-
-                    {(ytId || vimeoId) && (
-                      <button 
-                        onClick={(e) => toggleFullscreen(v.id, e)} 
-                        className={cn(
-                          "absolute top-4 right-14 z-20 p-2 bg-black/60 text-white rounded-md transition-all hover:bg-black/80",
-                          fullscreenId === v.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
-                        )}
-                        title={fullscreenId === v.id ? "Close Fullscreen" : "Toggle Fullscreen"}
-                      >
-                        {fullscreenId === v.id ? <X className="w-5 h-5" /> : <Maximize className="w-4 h-4" />}
-                      </button>
-                    )}
-
-                    {ytId ? (
-                      <iframe 
-                        id={`yt-player-${v.id}`}
-                        src={`https://www.youtube.com/embed/${ytId}?modestbranding=1&rel=0&showinfo=0&controls=1&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1`} 
-                        className={cn("w-full h-full pointer-events-auto", fullscreenId === v.id && "max-h-full max-w-full aspect-video shadow-2xl")} 
-                        title={v.title} 
-                        sandbox="allow-scripts allow-same-origin allow-presentation" 
-                        allowFullScreen
-                      />
-                    ) : vimeoId ? (
-                      <iframe 
-                        src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`} 
-                        className={cn("w-full h-full", fullscreenId === v.id && "max-h-full max-w-full aspect-video shadow-2xl")} 
-                        title={v.title} 
-                        sandbox="allow-scripts allow-same-origin allow-presentation" 
-                        allowFullScreen
-                      />
-                    ) : (isAdmin || v.uploaded_by === user?.id) ? (
-                      <a href={v.video_url} target="_blank" rel="noreferrer" className="flex items-center justify-center w-full h-full bg-gradient-primary text-primary-foreground hover:opacity-90">
-                        <div className="text-center"><Video className="h-10 w-10 mx-auto mb-2" /><div className="text-sm">Open video</div></div>
-                      </a>
-                    ) : v.video_url?.match(/\.(mp4|webm|ogg)$/i) ? (
-                      <video 
-                        id={`native-player-${v.id}`}
-                        src={v.video_url} 
-                        controls 
-                        controlsList="nodownload" 
-                        onContextMenu={(e) => e.preventDefault()}
-                        className="w-full h-full"
-                      />
-                    ) : (
-                      <div className="flex items-center justify-center w-full h-full bg-slate-900 text-slate-400">
-                        <div className="text-center"><Video className="h-10 w-10 mx-auto mb-2 opacity-50" /><div className="text-sm">Video cannot be embedded</div></div>
+                  {ytId ? (
+                    <CustomVideoPlayer
+                      videoId={ytId}
+                      title={v.title}
+                      playbackRate={playbackRates[v.id] ?? 1}
+                      onPlaybackRateChange={(rate) =>
+                        setPlaybackRates((prev) => ({ ...prev, [v.id]: rate }))
+                      }
+                    />
+                  ) : (
+                    <div 
+                      className={cn(
+                        "aspect-video bg-black relative overflow-hidden group video-wrapper transition-all duration-300",
+                        fullscreenId === v.id && "fixed inset-0 z-[9999] w-screen h-screen aspect-auto flex items-center justify-center"
+                      )}
+                      onContextMenu={(e) => e.preventDefault()}
+                      style={{ WebkitTouchCallout: 'none', userSelect: 'none' } as any}
+                    >
+                      {/* Anti-click shields to hide UI elements that reveal URL */}
+                      <div className="absolute top-0 left-0 w-full h-[15%] min-h-[60px] z-10 bg-transparent" title="Protected video" />
+                      <div className="absolute bottom-0 left-0 w-[20%] max-w-[200px] h-[15%] min-h-[80px] z-10 bg-transparent" title="Protected video" />
+                      <div className="absolute bottom-0 right-0 w-[25%] max-w-[250px] h-[15%] min-h-[80px] z-10 bg-transparent" title="Protected video" />
+                      
+                      {/* Floating Protection Badge */}
+                      <div className="absolute top-2 left-2 z-20 pointer-events-none opacity-40">
+                        <Badge variant="outline" className="bg-black/50 text-[10px] text-white border-white/20">DBS IT SECURE</Badge>
                       </div>
-                    )}
-                  </div>
+
+                      {vimeoId && (
+                        <button 
+                          onClick={(e) => toggleFullscreen(v.id, e)} 
+                          className={cn(
+                            "absolute top-4 right-14 z-20 p-2 bg-black/60 text-white rounded-md transition-all hover:bg-black/80",
+                            fullscreenId === v.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                          )}
+                          title={fullscreenId === v.id ? "Close Fullscreen" : "Toggle Fullscreen"}
+                        >
+                          {fullscreenId === v.id ? <X className="w-5 h-5" /> : <Maximize className="w-4 h-4" />}
+                        </button>
+                      )}
+
+                      {vimeoId ? (
+                        <iframe 
+                          src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`} 
+                          className={cn("w-full h-full", fullscreenId === v.id && "max-h-full max-w-full aspect-video shadow-2xl")} 
+                          title={v.title} 
+                          sandbox="allow-scripts allow-same-origin allow-presentation" 
+                          allowFullScreen
+                        />
+                      ) : (isAdmin || v.uploaded_by === user?.id) ? (
+                        <a href={v.video_url} target="_blank" rel="noreferrer" className="flex items-center justify-center w-full h-full bg-gradient-primary text-primary-foreground hover:opacity-90">
+                          <div className="text-center"><Video className="h-10 w-10 mx-auto mb-2" /><div className="text-sm">Open video</div></div>
+                        </a>
+                      ) : v.video_url?.match(/\.(mp4|webm|ogg)$/i) ? (
+                        <video 
+                          id={`native-player-${v.id}`}
+                          src={v.video_url} 
+                          controls 
+                          controlsList="nodownload" 
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="w-full h-full"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center w-full h-full bg-slate-900 text-slate-400">
+                          <div className="text-center"><Video className="h-10 w-10 mx-auto mb-2 opacity-50" /><div className="text-sm">Video cannot be embedded</div></div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1">
                         <h3 className="font-semibold">{v.title}</h3>
                         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                           <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter mr-1">Speed:</span>
-                          {[0.5, 0.75, 1, 1.25, 1.5, 2].map(speed => (
-                            <button
-                              key={speed}
-                              onClick={() => {
-                                const yt = document.getElementById(`yt-player-${v.id}`) as HTMLIFrameElement;
-                                if (yt) {
-                                  yt.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [speed] }), '*');
-                                }
-                                const native = document.getElementById(`native-player-${v.id}`) as HTMLVideoElement;
-                                if (native) {
-                                  native.playbackRate = speed;
-                                }
-                              }}
-                              className="px-1.5 py-0.5 rounded border text-[10px] font-medium hover:bg-primary hover:text-white transition-colors"
-                            >
-                              {speed}x
-                            </button>
-                          ))}
+                          {[0.5, 0.75, 1, 1.25, 1.5, 2].map(speed => {
+                            const activeSpeed = playbackRates[v.id] ?? 1;
+                            return (
+                              <button
+                                key={speed}
+                                onClick={() => {
+                                  setPlaybackRates((prev) => ({ ...prev, [v.id]: speed }));
+                                  const native = document.getElementById(`native-player-${v.id}`) as HTMLVideoElement;
+                                  if (native) {
+                                    native.playbackRate = speed;
+                                  }
+                                }}
+                                className={cn(
+                                  "px-1.5 py-0.5 rounded border text-[10px] font-medium transition-colors",
+                                  activeSpeed === speed
+                                    ? "bg-primary text-primary-foreground border-primary"
+                                    : "hover:bg-primary hover:text-white"
+                                )}
+                              >
+                                {speed}x
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                       {(v.uploaded_by === user?.id || isAdmin) && (
