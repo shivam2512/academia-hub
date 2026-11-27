@@ -373,14 +373,19 @@ export function CustomVideoPlayer({
       }}
       style={{ WebkitTouchCallout: "none", userSelect: "none" }}
     >
-      {/* Underlying player locked against direct pointer interaction so no external branding or links can be triggered */}
+      {/* Underlying player locked against direct pointer interaction and letterbox-clipped to hide top/bottom YouTube chrome & logo */}
       <div
         className={cn(
-          "w-full h-full pointer-events-none",
-          isFullscreen && "max-h-full max-w-full aspect-video"
+          "relative w-full aspect-video overflow-hidden pointer-events-none",
+          isFullscreen && "max-h-full max-w-full"
         )}
       >
-        <div ref={targetRef} className="w-full h-full" />
+        <div
+          className="absolute left-0 w-full pointer-events-none"
+          style={{ top: "-60px", height: "calc(100% + 120px)" }}
+        >
+          <div ref={targetRef} className="w-full h-full" />
+        </div>
       </div>
 
       {/* Top branded header bar (masks top edge during playback transitions) */}
