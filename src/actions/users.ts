@@ -110,6 +110,15 @@ export const deleteUser = createServerFn({ method: "POST" })
     const isSuper = (callerRoles ?? []).some((r) => r.role === "superadmin");
     if (!isSuper) throw new Error("Only superadmins can delete users");
 
+    // Clear non-cascading foreign key references so auth.admin.deleteUser doesn't fail
+    await Promise.all([
+      supabaseAdmin.from("batches").update({ created_by: null }).eq("created_by", targetUserId),
+      supabaseAdmin.from("notes").update({ uploaded_by: null }).eq("uploaded_by", targetUserId),
+      supabaseAdmin.from("video_recordings").update({ uploaded_by: null }).eq("uploaded_by", targetUserId),
+      supabaseAdmin.from("live_classes").update({ created_by: null }).eq("created_by", targetUserId),
+      supabaseAdmin.from("video_folders").update({ created_by: null }).eq("created_by", targetUserId),
+    ]);
+
     // Delete the auth user
     const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(targetUserId);
     if (deleteErr) throw new Error(deleteErr.message);
