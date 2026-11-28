@@ -10,8 +10,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import {
   BookOpen, Users, Calendar, FileText, Video, MessageSquare,
-  GraduationCap, Presentation, TrendingUp, Clock, ArrowRight
+  GraduationCap, Presentation, TrendingUp, Clock, ArrowRight, CreditCard, Download
 } from "lucide-react";
+import { generateReceipt } from "@/lib/receipt";
 
 export const Route = createFileRoute("/app/")({ component: Dashboard });
 
@@ -233,6 +234,7 @@ function StudentDashboard({ email, userId }: { email: string; userId: string }) 
   const [recentNotes, setRecentNotes] = useState<any[]>([]);
   const [recentVideos, setRecentVideos] = useState<any[]>([]);
   const [profile, setProfile] = useState<any>(null);
+  const [invoice, setInvoice] = useState<any>(null);
 
   useEffect(() => {
     (async () => {
@@ -258,6 +260,10 @@ function StudentDashboard({ email, userId }: { email: string; userId: string }) 
       setRecentNotes(n.data ?? []);
       setRecentVideos(v.data ?? []);
       setProfile(prof.data);
+
+      // Load student invoice
+      const { data: inv } = await supabase.from("student_invoices").select("*").eq("user_id", userId).single();
+      setInvoice(inv ?? null);
     })();
   }, [userId]);
 
@@ -417,6 +423,54 @@ function StudentDashboard({ email, userId }: { email: string; userId: string }) 
             </div>
           )}
         </Card>
+
+        {/* Fee & Payment Card */}
+        {invoice && (
+          <Card className="p-6 shadow-card">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-primary" /> My Fee
+            </h2>
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              <div className="bg-muted/40 rounded-lg p-3 text-center">
+                <div className="text-[10px] uppercase text-muted-foreground font-semibold mb-1">Total</div>
+                <div className="font-bold font-mono text-sm">₹{Number(invoice.total_fee).toLocaleString()}</div>
+              </div>
+              <div className="bg-emerald-50 rounded-lg p-3 text-center">
+                <div className="text-[10px] uppercase text-muted-foreground font-semibold mb-1">Paid</div>
+                <div className="font-bold font-mono text-sm text-emerald-600">₹{Number(invoice.paid_amount).toLocaleString()}</div>
+              </div>
+              <div className="bg-red-50 rounded-lg p-3 text-center">
+                <div className="text-[10px] uppercase text-muted-foreground font-semibold mb-1">Pending</div>
+                <div className="font-bold font-mono text-sm text-destructive">₹{(Number(invoice.total_fee) - Number(invoice.paid_amount)).toLocaleString()}</div>
+              </div>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {(Number(invoice.total_fee) - Number(invoice.paid_amount)) > 0 && (
+                <Link
+                  to="/payment/pay"
+                  search={{ invoiceId: invoice.id, amount: Number(invoice.total_fee) - Number(invoice.paid_amount), userId }}
+                >
+                  <Button className="bg-gradient-primary text-primary-foreground">
+                    <CreditCard className="h-4 w-4 mr-2" /> Pay Now via ICICI
+                  </Button>
+                </Link>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => generateReceipt({
+                  studentName: profile?.full_name ?? email,
+                  studentEmail: profile?.email ?? email,
+                  totalFee: Number(invoice.total_fee),
+                  paidAmount: Number(invoice.paid_amount),
+                  paymentDate: new Date().toLocaleDateString("en-IN"),
+                  status: invoice.status,
+                })}
+              >
+                <Download className="h-4 w-4 mr-2" /> Download Receipt
+              </Button>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );

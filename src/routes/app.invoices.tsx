@@ -11,9 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, CreditCard, History, Plus, Trash2, Save, IndianRupee, Download } from "lucide-react";
+import { Search, CreditCard, History, Plus, Trash2, Save, IndianRupee, Download, Link2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { generateReceipt } from "@/lib/receipt";
+import { generatePaymentLink } from "@/actions/payment";
 
 export const Route = createFileRoute("/app/invoices")({ component: InvoicesPage });
 
@@ -217,7 +218,24 @@ function InvoicesPage() {
                       >
                         <Download className="h-4 w-4 mr-1" /> Receipt
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => openEditor(s)}>Manage</Button>
+                      <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-blue-600 border-blue-400 hover:bg-blue-50"
+                          disabled={!s.invoice || (s.invoice.total_fee - s.invoice.paid_amount) <= 0}
+                          onClick={async () => {
+                            if (!s.invoice) return;
+                            const pending = s.invoice.total_fee - s.invoice.paid_amount;
+                            try {
+                              const res = await generatePaymentLink({ data: { invoiceId: s.invoice.id, amount: pending, userId: s.id } });
+                              await navigator.clipboard.writeText(res.link);
+                              toast.success('Payment link copied!');
+                            } catch { toast.error('Failed to generate link'); }
+                          }}
+                        >
+                          <Link2 className="h-4 w-4 mr-1" /> Pay Link
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => openEditor(s)}>Manage</Button>
                     </td>
                   </tr>
                 );
